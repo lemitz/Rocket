@@ -100,7 +100,7 @@ jobs:
           Write-Host $out
           if ($out -ne "rocket $version") { throw "Unexpected version output: '$out'" }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: dist/*
@@ -163,12 +163,33 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "dist/Rocket-$version-android.apk"
           ls -l dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android
           path: dist/*
           if-no-files-found: error
           retention-days: 30
+
+  verify-artifact:
+    # Validate the release assets without creating a release.
+    if: github.event_name == 'pull_request'
+    needs: [meta, windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+      - name: Verify the two downloaded artifacts and checksums
+        working-directory: release
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          test -s "Rocket-$VERSION-win-x64.exe"
+          test -s "Rocket-$VERSION-android.apk"
+          unzip -tq "Rocket-$VERSION-android.apk"
+          sha256sum Rocket-* > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
 
   release:
     if: needs.meta.outputs.publish == 'true'
@@ -180,7 +201,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: release
           merge-multiple: true
