@@ -1,31 +1,30 @@
-# Rocket v0.2.0
+# Rocket v1.0.0
 
-Windows 10/11 x64 and Android 14+ release of Rocket, a tiny file transfer app for your local network: pick files, slide, fly.
+Rocket v1.0.0 is a Windows 10/11 x64 and Android 14+ app for direct file and short-text transfers over a trusted local network. Keep Rocket open on both devices while transferring.
 
-## Changes
+## What's included
 
-- **One screen, one gesture.** The main screen is the rocket, a *Choose files* button and a gear. Pick files, slide **Let's go!** to the right and the interface fades while the rocket flies; when the files have arrived it leaves through the top edge and the transfer statistics (files, size, time, average speed) appear out of the smoke. The PC and the phone work and look the same.
-- **New icon** on both platforms: Android adaptive icon (with a themed-icon layer), and the exe's icon, taskbar and window icon.
-- **Everything else moved into Settings:** receive folder, PC and phone selection, addresses, connection check and a firewall check with a one-click fix (Windows asks for permission).
-- **It picks the other device for you.** One phone online or one PC found is chosen automatically and remembered; you only choose when there are several. If the PC gets a new IP address, the phone finds it again by its ID.
-- **Drag and drop** files onto the PC window.
-- **A transfer from the PC counts as delivered only after the phone confirms it** (previously the PC reported success as soon as the last byte left).
-- Windows: the window is drawn with antialiasing at any display scale (per-monitor DPI), a dark title bar, and resizing works (a Direct2D call used a wrong method index before).
-- Android: haptic feedback on the slider and the result, portrait layout, back button cancels a running transfer.
-- Releases are built and published by GitHub Actions when a pull request that bumps `VERSION` is merged.
+- **File transfer in both directions:** send selected files from Android to Windows, or select/drag files on Windows for the open Android app to download. Transfers verify file contents and avoid overwriting existing files.
+- **Short text in both directions:** stage text on Windows with Ctrl+V in Rocket, or compose/share it on Android; slide to send. The receiving app copies it to the system clipboard. Text is limited to 8192 UTF-8 bytes and is not saved as a file.
+- **Long-text UI responsiveness:** fixed a UI responsiveness issue when working with long text messages.
+- Portable Windows executable and Android APK; no installer, account, cloud service, telemetry, or background service.
+
+## Requirements
+
+- **Windows:** Windows 10 or 11, 64-bit (x64).
+- **Android:** Android 14 or newer.
+- **To build from source:** Go 1.25+; Android builds also need JDK 21 and Android SDK API 36.
+
+## Important security and installation notes
+
+- Rocket has **no TLS, passwords, or authentication**. Anyone on a reachable local network may impersonate a device or send files/text that replaces the recipient's clipboard. Use Rocket only on a trusted private network; do not expose it to the internet or use it on public Wi-Fi.
+- The release APK is signed with an **ephemeral CI debug key** because no persistent release keystore is configured. Android may refuse to install v1.0.0 over an existing Rocket APK signed with a different key. Uninstalling the old app may be required and clears Rocket's saved PC and folder settings; back up or note those settings and do not uninstall until ready to configure again.
+- Windows SmartScreen may warn that the portable executable is unsigned.
 
 ## Downloads
 
-- `Rocket-0.2.0-win-x64.exe` - the PC app; a single portable executable, no installation.
-- `Rocket-0.2.0-android.apk` - the phone app (Android 14 or newer).
-- `SHA256SUMS.txt` - checksums for both files.
+- `Rocket-1.0.0-win-x64.exe` — portable Windows executable.
+- `Rocket-1.0.0-android.apk` — Android app.
+- `SHA256SUMS.txt` — checksums. In PowerShell: `Get-FileHash .\Rocket-1.0.0-win-x64.exe -Algorithm SHA256`.
 
-The binaries are not code-signed, so Windows SmartScreen may show a warning ("More info" → "Run anyway"), and Android asks you to allow installing from your browser or file manager.
-
-To verify a download in PowerShell, run `Get-FileHash .\Rocket-0.2.0-win-x64.exe -Algorithm SHA256` and compare the result with `SHA256SUMS.txt`.
-
-## Good to know
-
-- Rocket has **no encryption or passwords** by design. Use it only on a network you trust.
-- Allow Rocket through the Windows firewall once: open the gear on the PC and press **Fix** next to *Firewall* (or run `rocket.exe firewall install` from an administrator terminal).
-- To receive on the phone from the PC, keep Rocket open on the phone with the screen on.
+For Windows connectivity, allow Rocket on the Private network profile and check that Wi-Fi client isolation is disabled. See `README.md` and `SECURITY.md` for usage and security details.

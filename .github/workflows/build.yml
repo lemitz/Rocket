@@ -30,7 +30,7 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       publish: ${{ steps.meta.outputs.publish }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -68,11 +68,12 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+          cache: false # no third-party modules, so there is no go.sum to key a cache on
 
       - name: Check formatting
         shell: pwsh
@@ -111,16 +112,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # The runner image already ships the Android SDK; only the licences need accepting so that Gradle
+      # can download the platform and build tools the project asks for.
+      - name: Accept Android SDK licences
+        run: |
+          sdkmanager=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -n 1)
+          yes | "$sdkmanager" --licenses > /dev/null || true
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       - name: Prepare release signing
         env:
@@ -162,6 +170,27 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  verify-artifact:
+    # Validate the release assets without creating a release.
+    if: github.event_name == 'pull_request'
+    needs: [meta, windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+      - name: Verify the two downloaded artifacts and checksums
+        working-directory: release
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          test -s "Rocket-$VERSION-win-x64.exe"
+          test -s "Rocket-$VERSION-android.apk"
+          unzip -tq "Rocket-$VERSION-android.apk"
+          sha256sum Rocket-* > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+
   release:
     if: needs.meta.outputs.publish == 'true'
     needs: [meta, windows, android]
@@ -170,9 +199,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: release
           merge-multiple: true
